@@ -1,0 +1,133 @@
+﻿@model UpdateProductVM
+
+<div class="col-12 grid-margin stretch-card">
+    <div class="card">
+        <div class="card-body">
+            <h4 class="card-title">Update</h4>
+            <p class="card-description">
+                Update Product
+            </p>
+
+            @if (TempData["Success"] != null)
+            {
+                <div id="update-success" data-message="@TempData["Success"]"></div>
+            }
+
+            <form class="forms-sample" asp-action="Update" method="post" enctype="multipart/form-data">
+                <input type="hidden" asp-for="Id" />
+                <div class="form-group">
+                    <label for="exampleInputName1">Image</label>
+                    <input asp-for="Image" class="form-control" id="exampleInputName1">
+                    <span class="text-danger my-1" asp-validation-for="Image"></span>
+                </div>
+                <div class="form-group">
+                    <label for="exampleInputName1">Name</label>
+                    <input asp-for="Name" class="form-control" id="exampleInputName1" placeholder="Name">
+                    <span class="text-danger my-1" asp-validation-for="Name"></span>
+                </div>
+                <div class="form-group">
+                    <label for="exampleInputName1">
+                        Description
+                    </label>
+                    <input asp-for="Description" class="form-control" id="exampleInputName1" placeholder="Name">
+                    <span class="text-danger my-1" asp-validation-for="Description"></span>
+                </div>
+                <div class="form-group">
+                    <label for="exampleInputName1">Price</label>
+                    <input asp-for="Price" class="form-control" id="exampleInputName1" placeholder="Price">
+                    <span class="text-danger my-1" asp-validation-for="Price"></span>
+                </div>
+                <div class="form-group">
+                    <label for="exampleInputName1">Category</label>
+                    <select class="form-control" asp-for="CategoryId" asp-items="ViewBag.Categories"></select>
+                    <span class="text-danger my-1" asp-validation-for="CategoryId"></span>
+                </div>
+
+                @* Selected tags area with delete buttons *@
+                <div class="form-group">
+                    <label>Selected Tags</label>
+                    <div id="selected-tags" class="mb-2">
+                        @{
+                     
+                            var tagsList = ViewBag.Tags as List<SelectListItem> ?? new List<SelectListItem>();
+                            var selectedIds = Model.TagIds ?? new List<int>();
+                            foreach (var tagId in selectedIds)
+                            {
+                                var item = tagsList.FirstOrDefault(t => t.Value == tagId.ToString());
+                                var tagName = item?.Text ?? $"Tag {tagId}";
+                        <span class="badge bg-secondary me-1 tag-badge" data-tag-id="@tagId">
+                            @tagName
+                            <button type="button" class="btn btn-sm btn-outline-light border-0 ms-2 tag-delete-btn" data-tag-id="@tagId" data-product-id="@Model.Id">×</button>
+                        </span>
+                            }
+                        }
+                    </div>
+
+                    <label for="exampleInputName1">Tags</label>
+                    <select class="form-control" asp-for="TagIds" asp-items="ViewBag.Tags" multiple="multiple"></select>
+                    <span class="text-danger my-1" asp-validation-for="TagIds"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary me-2">Submit</button>
+                <a class="btn btn-light" asp-action="Index">Back</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+           
+            const successEl = document.getElementById('update-success');
+            if (successEl) {
+                const msg = successEl.dataset.message || 'Product updated.';
+                alert(msg);
+            }
+
+            function getAntiforgeryToken() {
+                const el = document.querySelector('input[name="__RequestVerificationToken"]');
+                return el ? el.value : '';
+            }
+
+            
+            document.querySelectorAll('.tag-delete-btn').forEach(btn => {
+                btn.addEventListener('click', async function (e) {
+                    const tagId = this.dataset.tagId;
+                    const productId = this.dataset.productId;
+                    if (!confirm('Delete this tag from product?')) return;
+
+                    try {
+                        const token = getAntiforgeryToken();
+                        const res = await fetch('@Url.Action("DeleteTag", "Product", new { area = "Admin" })', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'RequestVerificationToken': token
+                            },
+                            body: JSON.stringify({ productId: parseInt(productId), tagId: parseInt(tagId) })
+                        });
+
+                        const data = await res.json();
+                        if (data && data.success) {
+                           
+                            const badge = this.closest('.tag-badge');
+                            if (badge) badge.remove();
+
+                           
+                            const option = document.querySelector('select[name="TagIds"] option[value="' + tagId + '"]');
+                            if (option) option.selected = false;
+
+                            alert(data.message || 'Tag deleted.');
+                        } else {
+                            alert(data.message || 'Failed to delete tag.');
+                        }
+                    } catch (ex) {
+                        console.error(ex);
+                        alert('Error deleting tag.');
+                    }
+                });
+            });
+        })();
+    </script>
+}

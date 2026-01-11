@@ -1,0 +1,110 @@
+﻿@using FruitablesFrontToBack.Helpers
+@using FruitablesFrontToBack.Areas.Admin.ViewModels.ProductVMs
+@model Paginate<GetAllProductVM>
+
+<div class="col-lg-12 grid-margin stretch-card">
+    <div class="card">
+        <div class="card-body">
+            <h4 class="card-title">Slider</h4>
+            <a class="btn btn-success btn-rounded btn-fw" asp-action="Create">
+                <i class="mdi mdi-library-plus"></i>
+            </a>
+            <div class="table-responsive pt-3">
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Image</th>
+                            <th>Name</th>
+                            <th>Description</th>
+                            <th>Price</th>
+                            <th>Category</th>
+                            <th>Tags</th>
+                            <th>Settings</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Datas)
+                        {
+                            <tr>
+                                <td><img src="~/img/@item.ImageUrl" style="max-height:60px" /></td>
+                                <td>@item.Name</td>
+                                <td>@item.Description</td>
+                                <td>@item.Price</td>
+                                <td>@item.CategoryName</td>
+                                <td>@String.Join(",", item.Tags)</td>
+                                <td>
+                                    <a class="btn btn-info btn-rounded btn-fw" asp-action="Detail" asp-route-id="@item.Id"><i class="mdi mdi-alert-circle-outline"></i></a>
+                                    <a class="btn btn-primary btn-rounded btn-fw" asp-action="Update" asp-route-id="@item.Id"><i class="mdi mdi-border-color"></i></a>
+                                    <form method="post" asp-action="Delete" asp-route-id="@item.Id" style="display:inline">
+                                        <button class="btn btn-danger btn-rounded btn-fw"><i class="mdi mdi-delete"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                <div style="width: 100%; display: flex; justify-content: center;">
+                    <nav aria-label="Page navigation example" style="margin-top: 15px;">
+                        <ul class="pagination">
+                            @{
+                                var total = Model.TotalPage;
+                                var cur = Model.CurrentPage;
+                                var prevPage = cur > 1 ? cur - 1 : 1;
+                                var nextPage = cur < total ? cur + 1 : total;
+
+                                <li class="page-item @(Model.HasPrevious ? "" : "disabled")">
+                                    <a class="page-link" asp-action="Index" asp-route-page="@prevPage">Previous</a>
+                                </li>
+
+                                int start, end;
+                                if (total <= 3)
+                                {
+                                    start = 1;
+                                    end = total;
+                                }
+                                else
+                                {
+                                   
+                                    start = cur;
+                                    end = cur + 2;
+
+                                   
+                                    if (end > total)
+                                    {
+                                        end = total;
+                                        start = Math.Max(1, end - 2);
+                                    }
+                                }
+
+                              
+                                if (start > 1)
+                                {
+                                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                                }
+
+                                for (int i = start; i <= end; i++)
+                                {
+                                    <li class="page-item @(i == cur ? "active" : "")">
+                                        <a class="page-link" asp-action="Index" asp-route-page="@i">@i</a>
+                                    </li>
+                                }
+
+                               
+                                if (end < total)
+                                {
+                                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                                }
+
+                                <li class="page-item @(Model.HasNext ? "" : "disabled")">
+                                    <a class="page-link" asp-action="Index" asp-route-page="@nextPage">Next</a>
+                                </li>
+                            }
+                        </ul>
+                    </nav>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
